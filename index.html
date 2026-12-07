@@ -1,0 +1,522 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2E7D6B">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>临港钓鱼助手</title>
+<style>
+:root{--bg:#F6F4EF;--card:#fff;--ink:#22252A;--sub:#6B7280;--acc:#2E7D6B;--acc2:#C9A46A;
+  --warn:#B45309;--line:#EDEAE2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+header{background:var(--acc);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+  position:sticky;top:0;z-index:20}
+h1{margin:0;font-size:18px;letter-spacing:.5px}
+.sub{font-size:11px;opacity:.85;margin-top:1px}
+.bar{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:var(--bg);position:sticky;
+  top:calc(56px + env(safe-area-inset-top));z-index:9}
+.bar button{border:0;background:#E8E4DA;color:var(--ink);padding:7px 12px;border-radius:20px;
+  font-size:13px;white-space:nowrap}
+.bar button.on{background:var(--acc);color:#fff;font-weight:600}
+.bar .refresh{margin-left:auto;background:var(--acc2);font-weight:600}
+main{padding:0 12px}
+.card{background:var(--card);border-radius:14px;padding:14px 14px 14px 18px;margin-bottom:10px;
+  box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc)}
+.card h2{margin:0 0 8px;font-size:13px;color:var(--acc);font-weight:700}
+.big{font-size:46px;font-weight:800;color:var(--acc);line-height:1}
+.big small{font-size:15px;color:var(--sub);font-weight:400;margin-left:4px}
+.hint{font-size:12px;color:var(--sub);margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 6px}
+.grid .k{font-size:11px;color:var(--sub)}
+.grid .v{font-size:15px;font-weight:700}
+.row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px dashed var(--line);gap:10px}
+.row:last-child{border:0}
+.row .n{color:var(--ink);font-weight:600;white-space:nowrap}
+.row .s{color:var(--acc);font-weight:700;white-space:nowrap}
+.bar2{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 2px}
+.bar2 i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.spot{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.spot .t{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.spot .sc{color:var(--acc)}
+.spot .l{font-size:12px;color:var(--sub);margin-top:3px}
+.spot .w{font-size:12px;color:var(--warn);margin-top:3px}
+a.nav{display:inline-block;margin-top:7px;font-size:12px;color:var(--acc);
+  border:1px solid var(--acc);border-radius:14px;padding:3px 10px;text-decoration:none}
+.warnbox{background:#FFF7ED;border:1px solid #FDE3C8;color:var(--warn);border-radius:10px;
+  padding:8px 10px;font-size:12px;margin-top:6px}
+ul.tips{margin:4px 0 0;padding-left:18px}
+ul.tips li{font-size:13px;color:#374151;margin:3px 0}
+.foot{text-align:center;font-size:11px;color:#9AA0A6;padding:12px 12px 8px}
+.loading{text-align:center;padding:40px 0;color:var(--sub);font-size:14px}
+.fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:30;
+  background:var(--acc);color:#fff;border:0;border-radius:26px;padding:13px 20px;font-size:15px;
+  font-weight:700;box-shadow:0 6px 18px rgba(46,125,107,.35)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.mask.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:41;display:none;
+  max-height:88vh;overflow-y:auto}
+.sheet.on{display:block}
+.sheet h3{margin:0 0 10px;font-size:16px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;
+  font-size:15px;background:#FBFAF6;color:var(--ink)}
+.sheet .acts{display:flex;gap:8px;margin-top:12px}
+.sheet .acts button{flex:1;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600}
+.btn-primary{background:var(--acc);color:#fff}
+.btn-ghost{background:#E8E4DA;color:var(--ink)}
+.rec{border-bottom:1px dashed var(--line);padding:7px 0;font-size:12px}
+.rec:last-child{border:0}
+.rec b{font-size:13px}
+.rec .del{color:#B91C1C;float:right;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>临港钓鱼助手</h1>
+  <div class="sub">滴水湖 · 上海海洋大学</div>
+</header>
+
+<div class="bar" id="techbar">
+  <button data-tech="台钓" class="on">台钓</button>
+  <button data-tech="路亚">路亚</button>
+  <button data-tech="海钓">海钓</button>
+  <button class="refresh" id="refresh">刷新</button>
+</div>
+
+<main id="app"><div class="loading">正在获取天气…</div></main>
+<div class="foot" id="foot">数据：Open-Meteo ｜ 仅供参考</div>
+
+<button class="fab" id="fab">＋ 记一笔</button>
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <h3>记一次出钓</h3>
+  <div class="field"><label>钓点</label><select id="r_spot"></select></div>
+  <div class="field"><label>玩法</label>
+    <select id="r_tech"><option>台钓</option><option>路亚</option><option>海钓</option></select></div>
+  <div class="field"><label>渔获条数（空军填 0）</label>
+    <input id="r_catch" type="number" inputmode="numeric" value="0"></div>
+  <div class="field"><label>感受</label>
+    <select id="r_feel"><option>很好</option><option>一般</option><option>空军</option></select></div>
+  <div class="field"><label>时段（如 18:00-20:00）</label><input id="r_hours" placeholder="可选"></div>
+  <div class="field"><label>饵 / 拟饵</label><input id="r_bait" placeholder="可选"></div>
+  <div class="field"><label>备注</label><input id="r_note" placeholder="可选"></div>
+  <div class="acts">
+    <button class="btn-ghost" id="r_cancel">取消</button>
+    <button class="btn-primary" id="r_save">保存</button>
+  </div>
+</div>
+
+<script>
+const VERSION="v4.0";
+const LAT=30.9006, LON=121.9414;
+const SPOTS=[
+ {n:"春涟河",lat:30.9060,lon:121.9180,k:"河",tech:["台钓","路亚"],
+  fish:["鲫鱼","鲤鱼","白条"],lfish:["翘嘴","白条","小鲈"],
+  lure:"微物亮片 3-5g；小米诺 5cm；软虫 2寸倒钓",
+  st:"桥洞、闸口、两岸水草带、拐弯深槽",note:"河道窄水浅，抛投注意身后行人"},
+ {n:"夏涟河",lat:30.8905,lon:121.9250,k:"河",tech:["台钓","路亚"],
+  fish:["鲫鱼","鲤鱼","草鱼"],lfish:["黑鱼","翘嘴"],
+  lure:"雷蛙 45mm；软虫+德州钓组 5g；复合亮片",
+  st:"密草区草洞、草边缝隙、浮萍边缘",note:"水草多，打黑要粗线；注意水蛇"},
+ {n:"秋涟河",lat:30.9062,lon:121.9650,k:"河",tech:["台钓","路亚"],
+  fish:["鲫鱼","鳊鱼"],lfish:["黑鱼","翘嘴","鲈鱼"],
+  lure:"雷蛙；VIB 10g；铅笔 8cm（水面）",
+  st:"水草边缘、芦苇根部、桥墩背流面",note:"水草密注意挂底；傍晚最好"},
+ {n:"冬涟河",lat:30.8900,lon:121.9580,k:"河",tech:["台钓"],
+  fish:["鲫鱼","鲤鱼"],lfish:[],lure:"—",st:"深水段、桥墩、河道拐弯",note:"冬季鱼沉底，路亚没口"},
+ {n:"大治河（临港段）",lat:30.8700,lon:121.8000,k:"河",tech:["台钓","路亚"],
+  fish:["鲤鱼","草鱼","鳊鱼"],lfish:["翘嘴","鳜鱼"],
+  lure:"亮片 10-15g；VIB 12g；软虫 3寸",
+  st:"船闸、深槽、桥墩、支流交汇处",note:"走水明显用重饵；船多注意浪"},
+ {n:"芦潮港",lat:30.8570,lon:121.8450,k:"港",tech:["台钓","路亚","海钓"],
+  fish:["鲻鱼","鲫鱼","黄颡"],lfish:["鲈鱼","鲻鱼","海鲶"],
+  lure:"米诺 9-12cm；VIB 15g；软虫+铅头钩 10g",
+  st:"闸口、码头桩、洄水湾、咸淡水交界",note:"涨潮窗口最好；港区避让船只"},
+ {n:"滴水湖（环湖）",lat:30.9006,lon:121.9414,k:"湖",tech:["台钓","路亚"],
+  fish:["鲫鱼","鲤鱼","鳊鱼"],lfish:["翘嘴","鳊鱼"],
+  lure:"亮片 7-10g；米诺 9cm；VIB 小号",
+  st:"环湖步道外侧水草边、入水口、桥涵两侧",note:"部分岸段禁钓，看清告示牌"},
+ {n:"南汇东滩 / 东海堤",lat:30.8700,lon:121.9800,k:"海",tech:["海钓","路亚"],
+  fish:["鲻鱼","海鲶"],lfish:["海鲈","鲻鱼"],
+  lure:"米诺 12cm；VIB 20g；软虫 15g",
+  st:"堤坝乱石区、丁字坝、入海口",note:"看潮汐，涨潮前1小时到位；穿救生衣"}
+];
+const BAITS={"鲫鱼":{spring:"红虫/蚯蚓，腥香商品饵（蓝鲫:918=1:1）拉饵",summer:"奶香/果香清淡饵，搓小饵",
+ autumn:"腥香偏腥（蓝鲫70%+918 30%）拉饵",winter:"红虫单挂/蚯蚓，腥味浓，小钩细线"},
+ "鲤鱼":{spring:"腥香饵+玉米打窝",summer:"薯香/谷香饵，玉米守钓",autumn:"玉米+薯香",winter:"红虫/蚯蚓，重窝慢守"},
+ "草鱼":{spring:"嫩草/玉米",summer:"嫩草、玉米、发酵麦粒",autumn:"玉米、草饵",winter:"基本停口，钓深水"},
+ "鳊鱼":{spring:"腥香饵",summer:"清淡饵、玉米",autumn:"腥香饵",winter:"红虫"},
+ "鲻鱼":{spring:"沙蚕、面包饵",summer:"沙蚕、南极虾",autumn:"沙蚕",winter:"沙蚕、腥饵"},
+ "黄颡":{spring:"蚯蚓、鸡肝",summer:"蚯蚓、夜钓",autumn:"蚯蚓",winter:"深水蚯蚓"},
+ "海鲶":{spring:"沙蚕、鱼肉",summer:"沙蚕、夜钓",autumn:"沙蚕",winter:"深水底钓"},
+ "翘嘴":{lure:"亮片 7-15g、米诺 9-12cm、水面铅笔",tip:"晨昏+有风浪，顺风抛逆风收"},
+ "黑鱼":{lure:"雷蛙 45-55mm、软虫德州、复合亮片",tip:"水草区垂直下饵，中鱼硬拉出草"},
+ "鲈鱼":{lure:"米诺、VIB、软虫倒钓、铅笔",tip:"打结构，贴底慢收"},
+ "鳜鱼":{lure:"软虫+铅头钩、亮片贴底跳",tip:"必须贴底，跳底停顿"},
+ "白条":{lure:"微物亮片 2-5g、飞蝇",tip:"快收，看到追饵加速"},
+ "海鲈":{lure:"米诺 12cm、VIB 20-30g、软虫 15g",tip:"迎浪打，浪后是鱼道"},
+ "小鲈":{lure:"小米诺、软虫",tip:"轻装备细线"}};
+const GEAR={
+ "台钓":{rod:"3.6-5.4m 台钓竿",line:"主线1.0-1.5号，子线0.6-0.8号",hook:"袖钩3-5号",extra:"浮漂吃铅1.5-3g"},
+ "路亚":{rod:"M/ML 1.8-2.1m（打黑用H）",line:"PE0.8-1.5号+碳前导2-3号",hook:"—",extra:"控鱼器、路亚钳、别针"},
+ "海钓":{rod:"3.0-4.5m 海竿/矶竿",line:"主线3-5号",hook:"丸世12-16号",extra:"铅坠30-80g看流速"}};
+const METHOD={"湖":"沿湖找水草边、入水口，台钓钓底或路亚打表层","河":"走钓，找桥墩/闸口/拐弯/水草边缘",
+ "港":"跟潮水，闸口和码头洄水区最出鱼","海":"海竿远投或路亚迎浪，抓涨潮窗口"};
+
+let state={tech:"台钓",w:null,m:null,sun:{},now:new Date(),cond:{},tide:null,tideTxt:"",rain:null};
+
+const RK="fish_records_v1";
+function loadRecs(){try{return JSON.parse(localStorage.getItem(RK))||[]}catch(e){return[]}}
+function saveRecs(r){try{localStorage.setItem(RK,JSON.stringify(r))}catch(e){}}
+function calibration(){
+  const recs=loadRecs(); if(recs.length<3)return {bias:{},n:recs.length};
+  const per={},all=[];
+  recs.forEach(r=>{const c=+r.catch||0; all.push(c); (per[r.spot]=per[r.spot]||[]).push(c);});
+  const base=all.reduce((a,b)=>a+b,0)/all.length;
+  const bias={};
+  Object.entries(per).forEach(([k,v])=>{ if(v.length>=3){
+    const m=v.reduce((a,b)=>a+b,0)/v.length;
+    bias[k]=Math.max(-8,Math.min(8,(m-base)*1.2)); }});
+  return {bias,n:recs.length};
+}
+
+function seasonOf(m){if(m>=3&&m<=5)return"spring";if(m>=6&&m<=8)return"summer";if(m>=9&&m<=11)return"autumn";return"winter";}
+function seasonCN(s){return{spring:"春",summer:"夏",autumn:"秋",winter:"冬"}[s];}
+function waterTemp(a,m){const s=seasonOf(m);return a+(s==="winter"?2:(s==="summer"?-1.5:0.5));}
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error("网络 "+r.status);return r.json();}
+
+async function load(){
+  const u1=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}`+
+   `&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover`+
+   `&daily=sunrise,sunset&past_days=3&forecast_days=3&timezone=Asia%2FShanghai`;
+  const u2=`https://marine-api.open-meteo.com/v1/marine?latitude=${LAT}&longitude=${LON}`+
+   `&hourly=sea_level_height_msl,wave_height&forecast_days=3&timezone=Asia%2FShanghai`;
+  state.w=await getJSON(u1);
+  try{state.m=await getJSON(u2)}catch(e){state.m=null}
+  state.sun={};
+  (state.w.daily?.sunrise||[]).forEach((s,i)=>{const e=state.w.daily.sunset[i]; if(s&&e)state.sun[s.slice(0,10)]=[s,e];});
+  state.now=new Date();
+  const h=state.w.hourly;
+  let idx=h.time.findIndex(t=>t.slice(0,13)===state.now.toISOString().slice(0,13));
+  if(idx<0){idx=0;let best=1e15;h.time.forEach((t,i)=>{const d=Math.abs(new Date(t)-state.now);if(d<best){best=d;idx=i}});}
+  state.idx=idx;
+  state.cond={temp:h.temperature_2m[idx],pres:h.surface_pressure[idx],
+    dpres:h.surface_pressure[idx]-h.surface_pressure[Math.max(0,idx-3)],
+    wind:h.wind_speed_10m[idx],wdir:h.wind_direction_10m[idx],
+    precip:h.precipitation[idx],cloud:h.cloud_cover[idx]};
+  state.tide=null;state.tideTxt="";
+  if(state.m?.hourly?.sea_level_height_msl){
+    const sl=state.m.hourly.sea_level_height_msl;
+    if(sl[idx]!=null){state.tideTxt=`潮高 ${sl[idx].toFixed(2)} m`;
+      if(idx>0&&sl[idx-1]!=null){state.tide=sl[idx]-sl[idx-1];
+        state.tideTxt+=`（${state.tide>0.01?"涨潮":state.tide<-0.01?"退潮":"平潮"}）`;}}
+  }
+  state.rain=rainInfo();
+}
+
+function rainInfo(){
+  const h=state.w.hourly, now=state.now;
+  let total=0, last=null; const days={};
+  for(let i=0;i<h.time.length;i++){
+    const dt=new Date(h.time[i]); if(dt>now)continue;
+    const p=h.precipitation[i]||0; total+=p;
+    const k=dt.toDateString(); days[k]=(days[k]||0)+p;
+    if(p>=0.2)last=dt;
+  }
+  const rainy=Object.values(days).filter(v=>v>=1).length;
+  const hours=last?((now-last)/3600e3):null;
+  return {total:+total.toFixed(1),rainy,hours,days};
+}
+function waterState(r){
+  if(r.hours!=null&&r.hours<=24&&r.total>=10)
+    return{label:"涨水/水浑",desc:"近24小时有较明显降雨，水体浑浊、进水口有食物",delta:4,
+      tips:["钓边、钓浅（1-1.5m）","腥饵为主，或亮色/金色拟饵","进水口、排水沟两侧鱼最多"]};
+  if(r.hours!=null&&r.hours<=48&&r.total>=5)
+    return{label:"刚退水",desc:"1-2天前下过雨，水位在退，鱼贴边找食",delta:2,
+      tips:["钓浅边、草边","饵稍腥，窝子少打","注意岸边泥滑"]};
+  if(r.rainy===0&&r.total<2)
+    return{label:"水清/久晴",desc:"近三天基本没雨，水清、鱼分散、警惕性高",delta:-3,
+      tips:["钓远、钓深（2-3m）","细线小钩，自然色饵/透明拟饵","动作要轻，别在岸边跺脚"]};
+  return{label:"正常",desc:"近三天有少量降雨，水情平稳",delta:0,
+    tips:["正常钓法即可","早晚窗口优先","打窝少量多次"]};
+}
+
+function toMin(s){const[a,b]=s.split(":").map(Number);return a*60+b;}
+function score(temp,pres,dpres,wind,precip,cloud,month,hour,tide,sun,tech){
+  let s=46; const wt=waterTemp(temp,month);
+  if(wt>=15&&wt<=25)s+=14;else if((wt>=10&&wt<15)||(wt>25&&wt<=28))s+=7;else if(wt<8)s-=9;else if(wt>30)s-=11;
+  if(pres>=1015)s+=6;else if(pres<=1005)s-=5;
+  if(dpres>1.5)s+=7;else if(dpres<-2)s-=9;else if(dpres<-0.8)s-=3;
+  if(tech==="路亚"){if(wind>=8&&wind<=26)s+=8;else if(wind>38)s-=12;else if(wind<4)s-=2;}
+  else{if(wind>=4&&wind<=20)s+=6;else if(wind>30)s-=10;else if(wind<3)s-=3;}
+  if(precip>0&&precip<=2.5)s+=4;else if(precip>8)s-=7;
+  if(cloud>=35&&cloud<=85)s+=5;
+  if(sun){const[sr,ss]=sun;const cur=toMin(String(hour).padStart(2,"0")+":00");
+    const srT=toMin(sr.slice(11,16)),ssT=toMin(ss.slice(11,16));
+    if(Math.abs(cur-srT)<=120||Math.abs(cur-ssT)<=120)s+=tech==="路亚"?9:7;
+    else if(hour>=11&&hour<=14)s-=tech==="台钓"?5:3;
+  }else if((hour>=5&&hour<=8)||(hour>=16&&hour<=19))s+=8;else if(hour>=11&&hour<=14)s-=5;
+  if(tide!=null){if(tide>0.03)s+=6;else if(tide<-0.03)s-=3;}
+  return s;
+}
+function hourlyScores(){
+  const h=state.w.hourly,out=[],now=state.now;
+  for(let i=1;i<h.time.length;i++){
+    const t=new Date(h.time[i]);
+    if(t<new Date(+now-2*3600e3))continue; if(t>new Date(+now+60*3600e3))break;
+    let tr=null;
+    if(state.m?.hourly?.sea_level_height_msl){const sl=state.m.hourly.sea_level_height_msl;
+      if(sl[i]!=null&&sl[i-1]!=null)tr=sl[i]-sl[i-1];}
+    out.push({t,raw:score(h.temperature_2m[i],h.surface_pressure[i],
+      h.surface_pressure[i]-h.surface_pressure[Math.max(0,i-3)],
+      h.wind_speed_10m[i],h.precipitation[i],h.cloud_cover[i],
+      t.getMonth()+1,t.getHours(),tr,state.sun[h.time[i].slice(0,10)],state.tech)});
+  }
+  if(!out.length)return out;
+  const lo=Math.min(...out.map(x=>x.raw)),hi=Math.max(...out.map(x=>x.raw)),span=Math.max(1e-6,hi-lo);
+  out.forEach(x=>x.score=5+(x.raw-lo)/span*90);
+  return out;
+}
+function bestWindows(sc){
+  const res=[];
+  for(const L of [3,2]) for(let i=0;i+L-1<sc.length;i++){
+    const seg=sc.slice(i,i+L);
+    res.push({a:seg[0].t,b:seg[L-1].t,avg:seg.reduce((x,y)=>x+y.score,0)/L,i0:i,i1:i+L-1});
+  }
+  res.sort((x,y)=>y.avg-x.avg);
+  const picked=[],used=new Set();
+  for(const r of res){
+    let clash=false;for(let k=r.i0;k<=r.i1;k++)if(used.has(k))clash=true;
+    if(clash)continue;if(r.avg<60)break;
+    picked.push(r);for(let k=r.i0;k<=r.i1;k++)used.add(k);
+    if(picked.length>=3)break;
+  }
+  picked.sort((x,y)=>x.a-y.a); return picked;
+}
+function spotRank(){
+  const c=state.cond,season=seasonOf(state.now.getMonth()+1);
+  const {bias}=calibration(); const ws=waterState(state.rain||{total:0,rainy:0,hours:null}).delta;
+  return SPOTS.filter(s=>s.tech.includes(state.tech)).map(s=>{
+    let b=58; b+=(c.wind>=0&&c.wind<=30)?8:-12;
+    if(s.k==="海"){if(state.tide==null)b-=6;else b+=state.tide>0.02?12:(state.tide<-0.02?-6:0);}
+    if(season==="spring"||season==="autumn")b+=3;
+    if(season==="winter"){b+=(s.k==="河"||s.k==="港")?3:0;if(state.tech==="路亚")b-=6;}
+    if(season==="summer"&&state.tech==="路亚")b+=2;
+    b+=ws;
+    if(bias[s.n])b+=bias[s.n];
+    return{...s,score:Math.max(0,Math.min(100,b)),bias:bias[s.n]||0};
+  }).sort((a,b)=>b.score-a.score);
+}
+function baitPlan(season,wt,ranked){
+  const items=[];let note="";
+  if(state.tech==="路亚"){
+    const sp=ranked[0],f=(sp&&sp.lfish[0])||"翘嘴",d=BAITS[f]||{};
+    items.push(["主用拟饵",d.lure||"亮片 7-15g"]);
+    if(wt<10){items.push(["泳层","贴底慢收（水温低鱼沉底）"]);items.push(["节奏","抽两下停三秒"]);}
+    else if(wt<20){items.push(["泳层","中下层，偶尔上层找活性鱼"]);items.push(["节奏","匀收+偶尔小抽"]);}
+    else{items.push(["泳层","中上层/表层，早晚打水面系"]);items.push(["节奏","快收制造追逐"]);}
+    items.push(["颜色",state.cond.precip>2?"亮色/金色/荧光（水浑）":"自然色/银白（水清）"]);
+    note="换方向、换水层再试；20 分钟没口换饵型";
+    return{title:"路亚拟饵",items,note};
+  }
+  if(season==="winter"||wt<10){
+    items.push(["主饵","红虫单挂 3-5 条；蚯蚓整条穿钩（备用）"]);
+    items.push(["商品饵","蓝鲫 70% + 918 30%，饵水比 1:1，拉饵"]);
+    items.push(["窝料","酒米+少量腥饵，鸡蛋大，少打勤补"]);
+    note="小钩细线、饵要小；口轻多放口";
+  }else if(season==="summer"||wt>25){
+    items.push(["主饵","谷香/薯香商品饵（918 2#+速攻），清淡"]);
+    items.push(["备用","嫩玉米、麦粒（防小鱼）"]);
+    items.push(["窝料","谷物窝，一次别打多"]);
+    note="天热饵清淡少打窝；小鱼闹就搓黏饵";
+  }else if(season==="spring"){
+    items.push(["主饵","蓝鲫 60% + 918 40%，拉饵"]);
+    items.push(["备用","红虫、蚯蚓（早晚低温）"]);
+    items.push(["窝料","酒米+少量腥饵，拳头大，半小时补一次"]);
+    note="春季鱼靠边，钓 1-1.5m 浅水草边";
+  }else{
+    items.push(["主饵","蓝鲫 70% + 918 30%，拉饵钓底"]);
+    items.push(["备用","玉米、蚯蚓（守大鱼）"]);
+    items.push(["窝料","酒米+颗粒，拳头大，40 分钟补窝"]);
+    note="秋季鱼肥，饵可稍大；早晚口最好";
+  }
+  if(wt>28)note+="；水温高，再清淡些，钓深或阴凉";
+  if(state.cond.dpres<-2)note+="；气压骤降，试钓离底 20-30cm";
+  return{title:"台钓饵料",items,note};
+}
+function strategyPlan(season,wt,ranked,wins){
+  const c=state.cond,out=[];
+  if(c.wind>=20)out.push("风大：找背风岸或港湾内侧，抛竿压低，别顶风钓");
+  else if(c.wind>=6)out.push("有风：钓下风口（食物聚集），抛竿顺风");
+  else out.push("无风：水面平静鱼易惊，走远一点动作轻");
+  if(c.cloud>=70)out.push("阴天：鱼敢靠边，钓 1-1.5m 浅水");
+  else if(c.cloud<=25)out.push("晴天：中午钓深/阴影，早晚钓边");
+  if(wt<10)out.push("水温低：钓深水 2-3m、桥墩背流面，等口要耐心");
+  else if(wt>26)out.push("水温高：早晚为主，中午钓深/进水口");
+  if(c.dpres<-2)out.push("气压骤降：鱼上浮口变轻，钓离底/半水，饵要小");
+  else if(c.dpres>1.5)out.push("气压回升：活性上来，可打窝加快节奏");
+  else if(c.pres<=1005)out.push("气压偏低：窝别打大，少量多次");
+  if(c.precip>2)out.push("下雨：水浑钓边浅，腥饵/亮色拟饵");
+  else if(c.precip>0)out.push("小雨：溶氧好，鱼靠边觅食，好时候");
+  if(wins.length)out.push(`节奏：提前 30 分钟打窝，窗口 ${fmt(wins[0].a)}-${fmt(wins[0].b)}`);
+  out.push("打窝：先少后补，每小时一小把；没口换钓位别死守");
+  out.push("换饵：20 分钟没信号就换饵型/水层/距离");
+  return out;
+}
+function fmt(d){return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function navUrl(s){return `https://uri.amap.com/marker?position=${s.lon},${s.lat}&name=${encodeURIComponent(s.n)}&coordinate=wgs84&callnative=1`;}
+
+function render(){
+  const season=seasonOf(state.now.getMonth()+1),c=state.cond;
+  const wt=waterTemp(c.temp,state.now.getMonth()+1);
+  const sc=hourlyScores(),wins=bestWindows(sc);
+  let cur=sc.find(x=>x.t.getHours()===state.now.getHours()&&x.t.getDate()===state.now.getDate());
+  cur=cur?cur.score:(sc[0]?sc[0].score:0);
+  const ranked=spotRank();
+  const bp=baitPlan(season,wt,ranked);
+  const strat=strategyPlan(season,wt,ranked,wins);
+  const ws=waterState(state.rain||{total:0,rainy:0,hours:null});
+  const dirNames=["北","东北","东","东南","南","西南","西","西北"];
+  const dir=dirNames[Math.round(((c.wdir%360)/45))%8];
+  const best=wins[0];
+  const msg=cur>=70?"现在就能出发":(best&&best.avg>=70?`现在一般，${fmt(best.a)} 前后更好（${Math.round(best.avg)} 分）`:(cur>=45?"一般，可以试试":"现在较差，等窗口"));
+  const days={};sc.forEach(x=>{const k=x.t.toDateString();(days[k]=days[k]||[]).push(x.score)});
+  const trend=Object.entries(days).sort((a,b)=>new Date(a[0])-new Date(b[0]));
+
+  let html="";
+  html+=`<div class="card"><h2>${state.tech} · 当前时段指数</h2>
+    <div class="big">${Math.round(cur)}<small>分</small></div><div class="hint">${msg}</div>
+    <div class="bar2"><i style="width:${Math.max(3,cur)}%"></i></div></div>`;
+
+  let rows=[["气温",c.temp.toFixed(1)+" ℃"],["水温(估)",wt.toFixed(1)+" ℃"],["季节",seasonCN(season)],
+    ["气压",c.pres.toFixed(1)+" hPa"],["3h变化",(c.dpres>0?"+":"")+c.dpres.toFixed(1)],
+    ["风",dir+" "+Math.round(c.wind)+" km/h"],["云量",Math.round(c.cloud)+"%"],["降水",c.precip.toFixed(1)+" mm"]];
+  if(state.tideTxt)rows.push(["近海潮汐",state.tideTxt]);
+  html+=`<div class="card"><h2>当前条件</h2><div class="grid">`+
+    rows.map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")+`</div>`;
+  if((c.temp>26&&season==="winter")||c.temp<0)
+    html+=`<div class="warnbox">⚠ 气温与季节不符（回暖/寒潮），鱼层会变，现场再判断</div>`;
+  html+=`</div>`;
+
+  html+=`<div class="card"><h2>水情（近 3 天） · ${ws.label}</h2>
+    <div style="font-size:13px">累计降雨 ${state.rain.total} mm ｜ 有雨 ${state.rain.rainy} 天 ｜ ${
+      state.rain.hours!=null?"最近一次降雨 "+Math.round(state.rain.hours)+" 小时前":"近期无雨"}</div>
+    <div class="hint">${ws.desc}</div>
+    <ul class="tips">${ws.tips.map(t=>`<li>${t}</li>`).join("")}</ul></div>`;
+
+  html+=`<div class="card"><h2>最佳时段</h2>`;
+  html+=wins.length?wins.map(w=>`<div class="row"><span class="n">${fmt(w.a)} – ${fmt(w.b)}</span><span class="s">${Math.round(w.avg)} 分</span></div>`).join("")
+    :`<div class="hint">今天没有明显窗口，建议改天</div>`;
+  html+=`</div>`;
+
+  html+=`<div class="card"><h2>今日${bp.title}</h2>`+
+    bp.items.map(([k,v])=>`<div class="row"><span class="n">${k}</span><span style="text-align:right;font-size:12px;color:#374151">${v}</span></div>`).join("")+
+    (bp.note?`<div class="hint" style="color:var(--warn);margin-top:6px">提示：${bp.note}</div>`:"")+`</div>`;
+
+  html+=`<div class="card"><h2>今日钓法思路</h2><ul class="tips">${strat.map(s=>`<li>${s}</li>`).join("")}</ul></div>`;
+
+  html+=`<div class="card"><h2>推荐钓点</h2>`;
+  ranked.slice(0,4).forEach((s,i)=>{
+    const fish=state.tech==="路亚"?(s.lfish.length?s.lfish.join("、"):"不适合路亚"):s.fish.join("、");
+    html+=`<div class="spot"><div class="t"><span>${i+1}. ${s.n}</span><span class="sc">${Math.round(s.score)} 分${
+      s.bias?"（记录"+ (s.bias>0?"+":"") + Math.round(s.bias) +"）":""}</span></div>
+      <div class="l">鱼种：${fish}</div>${state.tech==="路亚"?`<div class="l">拟饵：${s.lure}</div>`:""}
+      <div class="l">标点：${s.st}</div><div class="l">钓法：${METHOD[s.k]}</div>
+      <div class="w">提醒：${s.note}</div><a class="nav" href="${navUrl(s)}">导航过去</a></div>`;
+  });
+  html+=`</div>`;
+
+  const g=GEAR[state.tech];
+  html+=`<div class="card"><h2>${state.tech}装备</h2>
+    <div class="row"><span class="n">竿</span><span style="font-size:12px">${g.rod}</span></div>
+    <div class="row"><span class="n">线</span><span style="font-size:12px">${g.line}</span></div>
+    ${g.hook!=="—"?`<div class="row"><span class="n">钩</span><span style="font-size:12px">${g.hook}</span></div>`:""}
+    <div class="row"><span class="n">其他</span><span style="font-size:12px">${g.extra}</span></div></div>`;
+
+  html+=`<div class="card"><h2>三天趋势</h2>`+trend.map(([k,v])=>{
+    const d=new Date(k),mx=Math.max(...v),av=v.reduce((a,b)=>a+b,0)/v.length;
+    return `<div class="row"><span class="n">${d.getMonth()+1}-${d.getDate()}</span><span class="s">峰值 ${Math.round(mx)} / 平均 ${Math.round(av)}</span></div>`;
+  }).join("")+`</div>`;
+
+  // 记录卡片
+  const recs=loadRecs(),cal=calibration();
+  html+=`<div class="card"><h2>我的记录（${recs.length} 次）</h2>`;
+  if(!recs.length){
+    html+=`<div class="hint">点右下角「＋ 记一笔」；同一钓点记满 3 次，程序会按实际渔获校准该点评分</div>`;
+  }else{
+    const tips=Object.entries(cal.bias).map(([k,v])=>`${k} ${v>0?"+":""}${Math.round(v)}`).join("，");
+    html+=`<div class="hint">校准：${tips||"同一钓点记满 3 次后才会校准"}</div>`;
+    recs.slice(-6).reverse().forEach((r,i)=>{
+      html+=`<div class="rec"><b>${r.spot}</b> ${r.tech} · ${r.catch} 条 · ${r.feel}
+        <span class="del" onclick="delRec(${recs.length-1-i})">删除</span>
+        <div style="color:#6B7280">${r.ts}${r.bait?" ｜ "+r.bait:""}${r.note?" ｜ "+r.note:""}</div></div>`;
+    });
+  }
+  html+=`</div>`;
+
+  html+=`<div class="card"><h2>安全合规</h2><ul class="tips">
+    <li>滴水湖部分岸段禁钓，看清告示牌</li><li>海钓/港区看潮汐、避船只、穿救生衣</li>
+    <li>禁渔期以当地公告为准</li></ul></div>`;
+
+  document.getElementById("app").innerHTML=html;
+  document.getElementById("foot").textContent=`${VERSION} · 数据 Open-Meteo · 仅供参考`;
+}
+
+window.delRec=function(i){
+  const r=loadRecs(); r.splice(i,1); saveRecs(r); render();
+};
+
+async function boot(){
+  document.getElementById("app").innerHTML='<div class="loading">正在获取天气…</div>';
+  try{await load();render();}
+  catch(e){document.getElementById("app").innerHTML=`<div class="loading">获取失败：${e.message}<br><br>检查网络后点「刷新」</div>`;}
+}
+
+document.querySelectorAll("#techbar button[data-tech]").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#techbar button[data-tech]").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");state.tech=b.dataset.tech;
+    if(state.w)render();
+  });
+});
+document.getElementById("refresh").addEventListener("click",boot);
+
+// 记录弹层
+const sheet=document.getElementById("sheet"),mask=document.getElementById("mask");
+function openSheet(){
+  const sel=document.getElementById("r_spot");
+  if(!sel.options.length){SPOTS.forEach(s=>{const o=document.createElement("option");o.textContent=s.n;sel.appendChild(o)})}
+  document.getElementById("r_tech").value=state.tech;
+  sheet.classList.add("on");mask.classList.add("on");
+}
+function closeSheet(){sheet.classList.remove("on");mask.classList.remove("on")}
+document.getElementById("fab").addEventListener("click",openSheet);
+document.getElementById("r_cancel").addEventListener("click",closeSheet);
+mask.addEventListener("click",closeSheet);
+document.getElementById("r_save").addEventListener("click",()=>{
+  const rec={ts:new Date().toLocaleString("zh-CN",{hour12:false}).slice(0,16),
+    spot:document.getElementById("r_spot").value,tech:document.getElementById("r_tech").value,
+    catch:+document.getElementById("r_catch").value||0,feel:document.getElementById("r_feel").value,
+    hours:document.getElementById("r_hours").value,bait:document.getElementById("r_bait").value,
+    note:document.getElementById("r_note").value};
+  const r=loadRecs();r.push(rec);saveRecs(r);
+  document.getElementById("r_catch").value=0;
+  document.getElementById("r_hours").value="";document.getElementById("r_bait").value="";
+  document.getElementById("r_note").value="";
+  closeSheet(); if(state.w)render();
+});
+
+boot();
+</script>
+</body>
+</html>
+
