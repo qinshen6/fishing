@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#2E7D6B">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>临港钓鱼助手</title>
+<title>鱼来</title>
 <style>
 :root{--bg:#F6F4EF;--card:#fff;--ink:#22252A;--sub:#6B7280;--acc:#2E7D6B;--acc2:#C9A46A;
   --warn:#B45309;--line:#EDEAE2}
@@ -81,7 +81,7 @@ ul.tips li{font-size:13px;color:#374151;margin:3px 0}
 </head>
 <body>
 <header>
-  <h1>临港钓鱼助手</h1>
+  <h1>鱼来</h1>
   <div class="sub">滴水湖 · 上海海洋大学</div>
 </header>
 
@@ -116,7 +116,7 @@ ul.tips li{font-size:13px;color:#374151;margin:3px 0}
 </div>
 
 <script>
-const VERSION="v4.0";
+const VERSION="v4.1";
 const LAT=30.9006, LON=121.9414;
 const SPOTS=[
  {n:"春涟河",lat:30.9060,lon:121.9180,k:"河",tech:["台钓","路亚"],
@@ -171,6 +171,14 @@ const GEAR={
  "海钓":{rod:"3.0-4.5m 海竿/矶竿",line:"主线3-5号",hook:"丸世12-16号",extra:"铅坠30-80g看流速"}};
 const METHOD={"湖":"沿湖找水草边、入水口，台钓钓底或路亚打表层","河":"走钓，找桥墩/闸口/拐弯/水草边缘",
  "港":"跟潮水，闸口和码头洄水区最出鱼","海":"海竿远投或路亚迎浪，抓涨潮窗口"};
+const METHOD_TECH={
+ "台钓":{"湖":"台钓 4.5-5.4m 钓底，先找水深再打窝","河":"台钓 3.6-4.5m 走钓，钓草边/桥墩，轻窝勤补",
+         "港":"台钓钓边或矶竿，跟潮换位","海":"海竿远投串钩，看潮水选点"},
+ "路亚":{"湖":"沿岸搜索：先浅水草边快搜，再深水结构慢搜；不打窝","河":"顺流抛逆流收，贴桥墩/闸口/草边搜",
+         "港":"跟潮打闸口和桩基，重点洄水区","海":"迎浪抛投，浪后搜索"},
+ "海钓":{"湖":"改台钓/路亚更合适","河":"远投守底，钓深槽与桥墩下游",
+         "港":"矶竿/海竿远投，跟潮换位","海":"海竿远投或路亚迎浪，涨潮前 1 小时到位"}};
+function methodFor(kind,tech){ return (METHOD_TECH[tech]||{})[kind] || METHOD[kind] || ""; }
 
 let state={tech:"台钓",w:null,m:null,sun:{},now:new Date(),cond:{},tide:null,tideTxt:"",rain:null};
 
@@ -252,20 +260,22 @@ function waterState(r){
 
 function toMin(s){const[a,b]=s.split(":").map(Number);return a*60+b;}
 function score(temp,pres,dpres,wind,precip,cloud,month,hour,tide,sun,tech){
-  let s=46; const wt=waterTemp(temp,month);
-  if(wt>=15&&wt<=25)s+=14;else if((wt>=10&&wt<15)||(wt>25&&wt<=28))s+=7;else if(wt<8)s-=9;else if(wt>30)s-=11;
-  if(pres>=1015)s+=6;else if(pres<=1005)s-=5;
-  if(dpres>1.5)s+=7;else if(dpres<-2)s-=9;else if(dpres<-0.8)s-=3;
-  if(tech==="路亚"){if(wind>=8&&wind<=26)s+=8;else if(wind>38)s-=12;else if(wind<4)s-=2;}
-  else{if(wind>=4&&wind<=20)s+=6;else if(wind>30)s-=10;else if(wind<3)s-=3;}
+  let s=40; const wt=waterTemp(temp,month);
+  if(wt>=15&&wt<=25)s+=12;else if((wt>=10&&wt<15)||(wt>25&&wt<=28))s+=6;else if(wt<8)s-=9;else if(wt>30)s-=11;
+  if(pres>=1015)s+=5;else if(pres<=1005)s-=5;
+  if(dpres>1.5)s+=6;else if(dpres<-2)s-=9;else if(dpres<-0.8)s-=3;
+  if(tech==="路亚"){if(wind>=8&&wind<=26)s+=7;else if(wind>38)s-=12;else if(wind<4)s-=2;}
+  else{if(wind>=4&&wind<=20)s+=5;else if(wind>30)s-=10;else if(wind<3)s-=3;}
   if(precip>0&&precip<=2.5)s+=4;else if(precip>8)s-=7;
   if(cloud>=35&&cloud<=85)s+=5;
   if(sun){const[sr,ss]=sun;const cur=toMin(String(hour).padStart(2,"0")+":00");
     const srT=toMin(sr.slice(11,16)),ssT=toMin(ss.slice(11,16));
-    if(Math.abs(cur-srT)<=120||Math.abs(cur-ssT)<=120)s+=tech==="路亚"?9:7;
+    if(Math.abs(cur-srT)<=120||Math.abs(cur-ssT)<=120)s+=tech==="路亚"?8:7;
     else if(hour>=11&&hour<=14)s-=tech==="台钓"?5:3;
   }else if((hour>=5&&hour<=8)||(hour>=16&&hour<=19))s+=8;else if(hour>=11&&hour<=14)s-=5;
   if(tide!=null){if(tide>0.03)s+=6;else if(tide<-0.03)s-=3;}
+  const _se=seasonOf(month);
+  if(_se==="winter")s-=8; else if(_se==="spring")s+=2; else if(_se==="autumn")s+=3;
   return s;
 }
 function hourlyScores(){
@@ -282,8 +292,7 @@ function hourlyScores(){
       t.getMonth()+1,t.getHours(),tr,state.sun[h.time[i].slice(0,10)],state.tech)});
   }
   if(!out.length)return out;
-  const lo=Math.min(...out.map(x=>x.raw)),hi=Math.max(...out.map(x=>x.raw)),span=Math.max(1e-6,hi-lo);
-  out.forEach(x=>x.score=5+(x.raw-lo)/span*90);
+  out.forEach(x=>x.score=Math.max(0,Math.min(92,x.raw)));
   return out;
 }
 function bestWindows(sc){
@@ -355,6 +364,18 @@ function baitPlan(season,wt,ranked){
 }
 function strategyPlan(season,wt,ranked,wins){
   const c=state.cond,out=[];
+  if(state.tech==="路亚"){
+    if(c.wind>=20) out.push("风大：站侧风位抛投，压低竿尖");
+    else if(c.wind>=6) out.push("有风浪：优先打迎风岸和浪花带");
+    else out.push("无风：先打阴影和结构，动作放缓");
+    if(wt<10) out.push("水温低：软虫/铁板贴底慢抽，等口要耐心");
+    else if(wt<20) out.push("水温适中：先中层快搜，没口再往下压");
+    else out.push("水温高：早晚打表层，中午打阴影和草洞");
+    out.push("标点顺序：进水口 → 桥墩/闸口 → 草边 → 深浅交界，每点 5-8 竿");
+    out.push("没口就换：换泳层 → 换饵型 → 换颜色 → 换标点，别磨 20 分钟");
+    if(wins.length) out.push(`窗口：${fmt(wins[0].a)}-${fmt(wins[0].b)} 最好，提前 20 分钟到`);
+    return out;
+  }
   if(c.wind>=20)out.push("风大：找背风岸或港湾内侧，抛竿压低，别顶风钓");
   else if(c.wind>=6)out.push("有风：钓下风口（食物聚集），抛竿顺风");
   else out.push("无风：水面平静鱼易惊，走远一点动作轻");
@@ -388,14 +409,16 @@ function render(){
   const dirNames=["北","东北","东","东南","南","西南","西","西北"];
   const dir=dirNames[Math.round(((c.wdir%360)/45))%8];
   const best=wins[0];
-  const msg=cur>=70?"现在就能出发":(best&&best.avg>=70?`现在一般，${fmt(best.a)} 前后更好（${Math.round(best.avg)} 分）`:(cur>=45?"一般，可以试试":"现在较差，等窗口"));
+  const lbl=cur>=80?"条件很好":(cur>=65?"条件不错":(cur>=50?"一般":(cur>=35?"较差":"很差")));
+  const msg=cur>=70?lbl+"，可以出发":(best&&best.avg>=65?`${lbl}，${fmt(best.a)} 前后更好（${Math.round(best.avg)} 分）`:lbl+"，不太建议");
   const days={};sc.forEach(x=>{const k=x.t.toDateString();(days[k]=days[k]||[]).push(x.score)});
   const trend=Object.entries(days).sort((a,b)=>new Date(a[0])-new Date(b[0]));
 
   let html="";
-  html+=`<div class="card"><h2>${state.tech} · 当前时段指数</h2>
+  html+=`<div class="card"><h2>${state.tech} · 出钓条件指数</h2>
     <div class="big">${Math.round(cur)}<small>分</small></div><div class="hint">${msg}</div>
-    <div class="bar2"><i style="width:${Math.max(3,cur)}%"></i></div></div>`;
+    <div class="bar2"><i style="width:${Math.max(3,cur)}%"></i></div>
+    <div class="hint" style="color:#8A9490;font-size:11px;margin-top:4px">分数只反映天气/气压/时段；鱼密度、网捕、钓位看不到，空军很正常</div></div>`;
 
   let rows=[["气温",c.temp.toFixed(1)+" ℃"],["水温(估)",wt.toFixed(1)+" ℃"],["季节",seasonCN(season)],
     ["气压",c.pres.toFixed(1)+" hPa"],["3h变化",(c.dpres>0?"+":"")+c.dpres.toFixed(1)],
@@ -430,7 +453,7 @@ function render(){
     html+=`<div class="spot"><div class="t"><span>${i+1}. ${s.n}</span><span class="sc">${Math.round(s.score)} 分${
       s.bias?"（记录"+ (s.bias>0?"+":"") + Math.round(s.bias) +"）":""}</span></div>
       <div class="l">鱼种：${fish}</div>${state.tech==="路亚"?`<div class="l">拟饵：${s.lure}</div>`:""}
-      <div class="l">标点：${s.st}</div><div class="l">钓法：${METHOD[s.k]}</div>
+      <div class="l">标点：${s.st}</div><div class="l">钓法：${methodFor(s.k, state.tech)}</div>
       <div class="w">提醒：${s.note}</div><a class="nav" href="${navUrl(s)}">导航过去</a></div>`;
   });
   html+=`</div>`;
