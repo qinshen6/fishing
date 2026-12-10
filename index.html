@@ -77,12 +77,24 @@ ul.tips li{font-size:13px;color:#374151;margin:3px 0}
 .rec:last-child{border:0}
 .rec b{font-size:13px}
 .rec .del{color:#B91C1C;float:right;font-size:12px}
+
+#bell{position:absolute;right:14px;top:calc(10px + env(safe-area-inset-top));width:36px;height:36px;
+  border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:17px;cursor:pointer}
+header{position:relative}
+.nrow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.nrow label{font-size:15px}
+.nrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.nbtn{width:100%;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:700;margin-top:10px;cursor:pointer}
+.nbtn.p{background:var(--acc);color:#fff}
+.nbtn.g{background:#E8E4DA;color:var(--ink)}
+.nhint{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.5}
 </style>
 </head>
 <body>
 <header>
   <h1>鱼来</h1>
   <div class="sub">滴水湖 · 上海海洋大学</div>
+  <button id="bell" title="出钓通知">🔔</button>
 </header>
 
 <div class="bar" id="techbar">
@@ -115,6 +127,22 @@ ul.tips li{font-size:13px;color:#374151;margin:3px 0}
   </div>
 </div>
 
+
+<div class="mask" id="nmask"></div>
+<div class="sheet" id="nsheet">
+  <h3>出钓通知</h3>
+  <div class="nrow"><label>台钓达标提醒</label><input type="checkbox" id="n_tai"></div>
+  <div class="nrow"><label>路亚达标提醒</label><input type="checkbox" id="n_lu"></div>
+  <div class="field" style="margin-top:12px"><label>达标分数（最低 80，建议 80–90；容易上鱼才提醒）</label>
+    <input id="n_thr" type="number" inputmode="numeric" min="80" max="95" step="1" value="80"></div>
+  <div class="field"><label>检查间隔</label>
+    <select id="n_gap"><option value="10">每 10 分钟</option><option value="20">每 20 分钟</option>
+    <option value="30">每 30 分钟</option></select></div>
+  <div class="nhint" id="n_state">—</div>
+  <button class="nbtn p" id="n_perm">开启通知权限</button>
+  <button class="nbtn g" id="n_test">立即检查一次</button>
+  <div class="nhint">说明：网页版没法真正后台推送（那需要服务器）。页面开着、或从后台切回来时会检查一次，达标就弹通知。把鱼来「添加到主屏幕」后更稳。</div>
+</div>
 <script>
 const VERSION="v4.1";
 const LAT=30.9006, LON=121.9414;
@@ -539,6 +567,120 @@ document.getElementById("r_save").addEventListener("click",()=>{
 });
 
 boot();
+
+/* ================= 出钓通知 ================= */
+const NK = "yulai_notify_v1";
+const NDEF = {tai:true, lu:false, thr:80, gap:10, last:0};
+const THR_MIN = 80;   // 通知线最低 80 分，避免"一般"也来打扰
+function loadN(){ try{ return Object.assign({}, NDEF, JSON.parse(localStorage.getItem(NK))||{}); }catch(e){ return Object.assign({}, NDEF); } }
+function saveN(o){ try{ localStorage.setItem(NK, JSON.stringify(o)); }catch(e){} }
+let N = loadN();
+
+function scoreForTech(tech){
+  const keep = state.tech;
+  state.tech = tech;
+  const sc = hourlyScores();
+  let cur = sc.find(x => x.t.getHours() === state.now.getHours() && x.t.getDate() === state.now.getDate());
+  cur = cur ? cur.score : (sc[0] ? sc[0].score : 0);
+  const wins = bestWindows(sc);
+  state.tech = keep;
+  return {score: cur, wins: wins};
+}
+
+function refreshBell(){
+  const el = document.getElementById("bell");
+  if(!el) return;
+  const ok = ("Notification" in window) && Notification.permission === "granted" && (N.tai || N.lu);
+  el.textContent = ok ? "🔔" : "🔕";
+  el.title = ok ? "出钓通知：已开启" : "出钓通知：未开启";
+}
+
+function nState(){
+  refreshBell();
+  const el = document.getElementById("n_state");
+  if(!el) return;
+  if(!("Notification" in window)){
+    el.textContent = "这个浏览器不支持通知，建议用 Chrome / Safari。";
+    return;
+  }
+  const perm = Notification.permission;
+  const lastT = N.last ? new Date(N.last).toLocaleTimeString() : "还没检查过";
+  el.innerHTML = "权限：" + (perm === "granted" ? "已开启" : perm === "denied" ? "被拒绝（去浏览器设置里恢复）" : "未开启")
+    + "<br>台钓：" + (N.tai ? "开" : "关") + "　路亚：" + (N.lu ? "开" : "关")
+    + "<br>达标线：" + N.thr + " 分　上次检查：" + lastT;
+}
+
+async function reqPerm(){
+  if(!("Notification" in window)){ alert("这个浏览器不支持通知"); return; }
+  try{
+    const r = await Notification.requestPermission();
+    nState();
+    if(r === "granted") alert("通知已开启，达标时会提醒你。");
+    else alert("没拿到通知权限，可能被浏览器拦了；可以去系统设置里给浏览器开通知。");
+  }catch(e){ alert("开启失败：" + e.message); }
+}
+
+async function checkNotify(manual){
+  if(!("Notification" in window)){ if(manual) alert("浏览器不支持通知"); return; }
+  if(Notification.permission !== "granted"){
+    if(manual) alert("先点「开启通知权限」");
+    return;
+  }
+  if(!manual && Date.now() - (N.last || 0) < (N.gap || 10) * 60000) return;
+
+  await load();                        // 重新拉一次天气
+  const hits = [];
+  if(N.tai){ const r = scoreForTech("台钓"); if(r.score >= N.thr) hits.push(["台钓", r]); }
+  if(N.lu){ const r = scoreForTech("路亚"); if(r.score >= N.thr) hits.push(["路亚", r]); }
+
+  N.last = Date.now(); saveN(N);
+
+  hits.forEach(([t, r]) => {
+    const w = (r.wins && r.wins[0]) ? ("最佳 " + fmt(r.wins[0].a) + "-" + fmt(r.wins[0].b) + "（" + Math.round(r.wins[0].avg) + " 分）") : "";
+    try{
+      new Notification("鱼来 · " + t + "条件 " + Math.round(r.score) + " 分", {
+        body: (w ? w + "\n" : "") + "现在可以去看看",
+        tag: "yulai-" + t
+      });
+    }catch(e){}
+  });
+
+  if(manual){
+    alert(hits.length ? hits.map(([t, r]) => t + " " + Math.round(r.score) + " 分，已弹通知").join("\n")
+                      : "当前没到 " + N.thr + " 分（或没勾选玩法）");
+  }
+  render();
+}
+
+function openNotify(){
+  document.getElementById("n_tai").checked = !!N.tai;
+  document.getElementById("n_lu").checked = !!N.lu;
+  document.getElementById("n_thr").value = N.thr;
+  document.getElementById("n_gap").value = String(N.gap);
+  nState();
+  document.getElementById("nmask").classList.add("on");
+  document.getElementById("nsheet").classList.add("on");
+}
+function closeNotify(){
+  document.getElementById("nmask").classList.remove("on");
+  document.getElementById("nsheet").classList.remove("on");
+  N.tai = document.getElementById("n_tai").checked;
+  N.lu = document.getElementById("n_lu").checked;
+  N.thr = Math.max(80, Math.min(95, parseInt(document.getElementById("n_thr").value) || 80));
+  N.gap = parseInt(document.getElementById("n_gap").value) || 10;
+  saveN(N);
+}
+
+document.getElementById("bell").addEventListener("click", openNotify);
+refreshBell();
+document.getElementById("nmask").addEventListener("click", closeNotify);
+document.getElementById("n_perm").addEventListener("click", async () => { await reqPerm(); });
+document.getElementById("n_test").addEventListener("click", async () => { closeNotify(); await checkNotify(true); });
+
+/* 页面开着时定时检查（内部按间隔节流） */
+setInterval(() => { if(!document.hidden) checkNotify(false); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) checkNotify(false); });
+
 </script>
 </body>
 </html>
