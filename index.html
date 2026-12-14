@@ -292,9 +292,9 @@ function score(temp,pres,dpres,wind,precip,cloud,month,hour,tide,sun,tech){
   if(wt>=15&&wt<=25)s+=12;else if((wt>=10&&wt<15)||(wt>25&&wt<=28))s+=6;else if(wt<8)s-=9;else if(wt>30)s-=11;
   if(pres>=1015)s+=5;else if(pres<=1005)s-=5;
   if(dpres>1.5)s+=6;else if(dpres<-2)s-=9;else if(dpres<-0.8)s-=3;
-  if(tech==="路亚"){if(wind>=8&&wind<=26)s+=7;else if(wind>38)s-=12;else if(wind<4)s-=2;}
-  else{if(wind>=4&&wind<=20)s+=5;else if(wind>30)s-=10;else if(wind<3)s-=3;}
-  if(precip>0&&precip<=2.5)s+=4;else if(precip>8)s-=7;
+  if(tech==="路亚"){if(wind>=8&&wind<=26)s+=7;else if(wind>38)s-=12;else if(wind>26)s-=4;else if(wind<4)s-=2;}
+  else{if(wind>=4&&wind<=20)s+=5;else if(wind>30)s-=10;else if(wind>20)s-=6;else if(wind<3)s-=3;}
+  if(precip>0&&precip<=2.5){ if(seasonOf(month)==="winter") s-=2; else s+=4; } else if(precip>8)s-=7;
   if(cloud>=35&&cloud<=85)s+=5;
   if(sun){const[sr,ss]=sun;const cur=toMin(String(hour).padStart(2,"0")+":00");
     const srT=toMin(sr.slice(11,16)),ssT=toMin(ss.slice(11,16));
