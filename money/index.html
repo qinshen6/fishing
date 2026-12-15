@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1F7A5E">
+<title>小账本</title>
+<style>
+:root{--bg:#F4F6F5;--card:#fff;--ink:#22262A;--sub:#7A8288;--line:#E6EBE8;
+  --acc:#1F7A5E;--acc2:#3FA88F;--gold:#C9A46A;--red:#C0524A;--warn:#B45309}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:var(--acc);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:18px;letter-spacing:.5px}
+header .sub{font-size:11px;opacity:.85;margin-top:2px}
+.headline{display:flex;gap:12px;margin-top:10px}
+.headline div{flex:1}
+.headline .k{font-size:10px;opacity:.8}
+.headline .v{font-size:16px;font-weight:700;margin-top:1px;white-space:nowrap}
+main{padding:12px 12px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 10px;font-size:13px;color:var(--sub);font-weight:600}
+.big{font-size:32px;font-weight:700}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1;background:#F7FAF8;border-radius:10px;padding:10px}
+.row2 .k{font-size:11px;color:var(--sub)}
+.row2 .v{font-size:17px;font-weight:700;margin-top:4px}
+.bar{height:10px;background:#E9EFEC;border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.muted{color:var(--sub);font-size:12px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.cats button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;font-size:12px;color:var(--ink)}
+.cats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input.txt,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fff;color:var(--ink);outline:none}
+label.f{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
+.amt{width:100%;border:0;background:#F1F5F3;border-radius:12px;padding:12px;font-size:30px;font-weight:700;outline:none;color:var(--ink)}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--acc);color:#fff;margin-top:12px}
+.btn.ghost{background:#EFF3F1;color:var(--ink);font-weight:600}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.dot{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;flex:0 0 auto}
+.item .mid{flex:1;min-width:0}
+.item .t1{font-size:14px}
+.item .t2{font-size:11px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .a{font-size:15px;font-weight:700;color:var(--red)}
+.del{border:0;background:#F7E9E7;color:#9C2F2F;border-radius:8px;padding:6px 8px;font-size:11px}
+.empty{color:var(--sub);font-size:12px;text-align:center;padding:16px 0}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--acc);color:#fff;border:0;border-radius:26px;padding:13px 20px;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(31,122,94,.35)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:31}
+nav button{flex:1;border:0;background:transparent;padding:8px 0 7px;font-size:11px;color:var(--sub)}
+nav button .ico{display:block;font-size:19px;line-height:22px}
+nav button.on{color:var(--acc);font-weight:700}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.mask.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:41;display:none;max-height:88vh;overflow-y:auto}
+.sheet.on{display:block}
+.sheet h3{margin:0 0 10px;font-size:16px}
+.foot{color:var(--sub);font-size:11px;text-align:center;padding:14px 0 6px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>小账本</h1>
+  <div class="sub" id="sub">每月计划 · 今日花费 · 存款进度</div>
+  <div class="headline">
+    <div><div class="k">本月已花</div><div class="v" id="h_spent">¥0</div></div>
+    <div><div class="k">本月可花</div><div class="v" id="h_left">¥0</div></div>
+    <div><div class="k">存款累计</div><div class="v" id="h_saved">¥0</div></div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<button class="fab" id="fab">＋ 记一笔</button>
+
+<nav>
+  <button data-v="home" class="on"><span class="ico">⌂</span>首页</button>
+  <button data-v="list"><span class="ico">☰</span>明细</button>
+  <button data-v="stat"><span class="ico">◔</span>统计</button>
+  <button data-v="plan"><span class="ico">◎</span>计划</button>
+</nav>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <h3>记一笔</h3>
+  <input class="amt" id="amt" type="number" inputmode="decimal" placeholder="0.00">
+  <label class="f">分类</label>
+  <div class="cats" id="cats"></div>
+  <label class="f">在哪花的（地点 / 商家）</label>
+  <input class="txt" id="place" type="text" placeholder="比如：学校食堂、全家便利店">
+  <label class="f">备注</label>
+  <input class="txt" id="note" type="text" placeholder="可空">
+  <label class="f">日期</label>
+  <input class="txt" id="date" type="date">
+  <button class="btn" id="saveRec">保存这一笔</button>
+  <div class="muted" id="tip" style="margin-top:8px;min-height:16px"></div>
+  <button class="btn ghost" id="cancelRec" style="margin-top:6px">取消</button>
+</div>
+
+<script>
+const RK="zb_rec_v1", CK="zb_cfg_v1", SK="zb_save_v1";
+const CATS=["吃饭","交通","购物","娱乐","学习","日用","医疗","其他"];
+const COLORS=["#1F7A5E","#3FA88F","#6FC0AC","#C9A46A","#D98E5F","#8E7CC3","#C0524A","#9AA0A6"];
+const DEF_CFG={income:3000, saveGoal:800, saveTarget:10000};
+let state={view:"home", cat:CATS[0], ym:today().slice(0,7)};
+
+function today(){return ymd(new Date())}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function load(k,def){try{return JSON.parse(localStorage.getItem(k))??def}catch(e){return def}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("保存失败，可能是存储满了")}}
+function recs(){return load(RK,[])}
+function cfg(){return Object.assign({},DEF_CFG,load(CK,{}))}
+function saves(){return load(SK,{total:0,log:[]})}
+function yuan(n){return "¥"+(Math.round(n*100)/100).toLocaleString("zh-CN")}
+
+function spent(ym){return recs().filter(r=>r.date.slice(0,7)===ym).reduce((s,r)=>s+r.amount,0)}
+function spentDay(d){return recs().filter(r=>r.date===d).reduce((s,r)=>s+r.amount,0)}
+function catStat(ym){const m={};recs().forEach(r=>{if(r.date.slice(0,7)===ym)m[r.cat]=(m[r.cat]||0)+r.amount});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function lastMonths(n){const out=[],d=new Date();for(let i=0;i<n;i++){const t=new Date(d.getFullYear(),d.getMonth()-i,1);out.push(t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0"))}return out.reverse()}
+
+function plan(){
+  const c=cfg(), ym=state.ym;
+  const inc=c.income, saveGoal=c.saveGoal;
+  const budget=Math.max(0, inc-saveGoal);
+  const sp=spent(ym);
+  const left=budget-sp;
+  const days=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+  const day=new Date();
+  const isThis = ym===today().slice(0,7);
+  const restDays = isThis ? Math.max(1, days-day.getDate()+1) : days;
+  return {inc,saveGoal,budget,sp,left,days,restDays,perDay:left/restDays,ym};
+}
+
+function refreshHead(){
+  const p=plan(), sv=saves();
+  document.getElementById("h_spent").textContent=yuan(p.sp);
+  document.getElementById("h_left").textContent=yuan(p.left);
+  document.getElementById("h_saved").textContent=yuan(sv.total);
+  document.getElementById("h_spent").style.color = p.sp>p.budget? "#FFD7D2" : "";
+  document.getElementById("h_left").style.color = p.left<0? "#FFD7D2" : "";
+}
+
+/* ---------- 首页 ---------- */
+function viewHome(){
+  const p=plan(), sv=saves(), t=today();
+  const todaySp=spentDay(t);
+  const recsToday=recs().filter(r=>r.date===t).sort((a,b)=>b.id-a.id);
+  const prog=Math.min(100, sv.total/(cfg().saveTarget||1)*100);
+  document.getElementById("app").innerHTML=`
+    <div class="card">
+      <h3>${state.ym} 计划</h3>
+      <div class="big" style="color:var(--acc)">${yuan(p.left)}</div>
+      <div class="muted">本月还可花（预算 ${yuan(p.budget)} − 已花 ${yuan(p.sp)}）</div>
+      <div class="bar"><i style="width:${Math.min(100,Math.max(0,p.sp/(p.budget||1)*100))}%"></i></div>
+      <div class="row2" style="margin-top:10px">
+        <div><div class="k">今天已花</div><div class="v">${yuan(todaySp)}</div></div>
+        <div><div class="k">日均可花</div><div class="v">${yuan(p.perDay)}</div></div>
+        <div><div class="k">本月想存</div><div class="v">${yuan(p.saveGoal)}</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>存款进度</h3>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <b style="font-size:20px">${yuan(sv.total)}</b>
+        <span class="muted">目标 ${yuan(cfg().saveTarget)}（${prog.toFixed(0)}%）</span>
+      </div>
+      <div class="bar"><i style="width:${prog}%"></i></div>
+      <button class="btn ghost" id="goPlan" style="margin-top:8px">去「计划」设置 / 存钱</button>
+    </div>
+    <div class="card">
+      <h3>今天（${t}）明细</h3>
+      ${recsToday.length? recsToday.map(recItem).join("") : '<div class="empty">今天还没花钱记录</div>'}
+    </div>`;
+  document.getElementById("goPlan").onclick=()=>go("plan");
+  bindDel();
+}
+
+function recItem(r){
+  const i=CATS.indexOf(r.cat), c=COLORS[i<0?7:i];
+  return `<div class="item">
+    <div class="dot" style="background:${c}">${r.cat.slice(0,1)}</div>
+    <div class="mid">
+      <div class="t1">${r.cat}${r.place?" · "+r.place:""}</div>
+      <div class="t2">${r.date}${r.note?" ｜ "+r.note:""}</div>
+    </div>
+    <div class="a">-${yuan(r.amount)}</div>
+    <button class="del" data-id="${r.id}">删</button>
+  </div>`;
+}
+
+/* ---------- 明细 ---------- */
+function viewList(){
+  const el=document.getElementById("app");
+  const list=recs().filter(r=>r.date.slice(0,7)===state.ym).sort((a,b)=>a.date<b.date?1:-1);
+  el.innerHTML=`
+    <div class="card">
+      <h3>月份</h3>
+      <select id="ym">${lastMonths(12).map(m=>`<option ${m===state.ym?"selected":""} value="${m}">${m}</option>`).join("")}</select>
+      <div class="muted" style="margin-top:10px">共 ${list.length} 笔，合计 ${yuan(spent(state.ym))}</div>
+    </div>
+    <div class="card">${list.length? list.map(recItem).join("") : '<div class="empty">这个月还没有记录</div>'}</div>`;
+  document.getElementById("ym").onchange=e=>{state.ym=e.target.value;refreshHead();viewList()};
+  bindDel();
+}
+
+function bindDel(){
+  document.querySelectorAll(".del").forEach(b=>b.onclick=()=>{
+    if(!confirm("删除这条记录？"))return;
+    save(RK,recs().filter(r=>r.id!=b.dataset.id));
+    refreshHead(); render();
+  });
+}
+
+/* ---------- 统计 ---------- */
+function viewStat(){
+  const data=catStat(state.ym), total=spent(state.ym);
+  const byDay={}; recs().filter(r=>r.date.slice(0,7)===state.ym).forEach(r=>{byDay[r.date]=(byDay[r.date]||0)+r.amount});
+  const days=Object.keys(byDay).sort(), max=Math.max(1,...Object.values(byDay));
+  document.getElementById("app").innerHTML=`
+    <div class="card">
+      <h3>${state.ym} 分类占比（共 ${yuan(total)}）</h3>
+      ${data.length? data.map(([k,v],i)=>`<div style="margin:8px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span>${k}</span>
+        <span>${yuan(v)}（${total?(v*100/total).toFixed(0):0}%）</span></div>
+        <div class="bar" style="height:8px"><i style="width:${total?v*100/total:0}%;background:${COLORS[i%COLORS.length]}"></i></div>
+      </div>`).join("") : '<div class="empty">这个月还没有支出</div>'}
+    </div>
+    <div class="card">
+      <h3>每日花费</h3>
+      ${days.length? `<div style="display:flex;align-items:flex-end;gap:4px;height:140px;padding-top:8px">
+        ${days.map(d=>`<div style="flex:1;text-align:center">
+          <div style="height:${Math.max(3,110*byDay[d]/max)}px;background:${d===today()?"var(--acc)":"#9CC7B8"};border-radius:4px 4px 0 0"></div>
+          <div style="font-size:9px;color:var(--sub);margin-top:3px">${d.slice(8)}</div></div>`).join("")}
+      </div>` : '<div class="empty">还没有数据</div>'}
+    </div>`;
+}
+
+/* ---------- 计划（设置） ---------- */
+function viewPlan(){
+  const c=cfg(), sv=saves(), p=plan();
+  document.getElementById("app").innerHTML=`
+    <div class="card">
+      <h3>每月计划</h3>
+      <label class="f">每月可拿多少钱（收入）</label>
+      <input class="txt" id="s_income" type="number" inputmode="decimal" value="${c.income}">
+      <label class="f">每月想存多少钱</label>
+      <input class="txt" id="s_save" type="number" inputmode="decimal" value="${c.saveGoal}">
+      <label class="f">存款总目标（想攒到多少）</label>
+      <input class="txt" id="s_target" type="number" inputmode="decimal" value="${c.saveTarget}">
+      <button class="btn" id="saveCfg">保存计划</button>
+      <div class="muted" style="margin-top:8px">可花预算 = 收入 − 每月想存 ＝ <b>${yuan(p.budget)}</b></div>
+    </div>
+    <div class="card">
+      <h3>存钱</h3>
+      <div class="big" style="color:var(--acc)">${yuan(sv.total)}</div>
+      <div class="muted">目标 ${yuan(c.saveTarget)} · 已完成 ${Math.min(100,sv.total/(c.saveTarget||1)*100).toFixed(0)}%</div>
+      <div class="bar"><i style="width:${Math.min(100,sv.total/(c.saveTarget||1)*100)}%"></i></div>
+      <label class="f">存入（从本月可花里挪一笔进存款）</label>
+      <input class="txt" id="s_put" type="number" inputmode="decimal" placeholder="比如 200">
+      <button class="btn ghost" id="doSave" style="margin-top:8px">存入</button>
+      <div class="muted" id="saveTip" style="margin-top:6px;min-height:16px"></div>
+    </div>
+    <div class="card">
+      <h3>存款记录</h3>
+      ${sv.log&&sv.log.length? sv.log.slice().reverse().map(l=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px">
+        <span>${l.date}${l.note?" ｜ "+l.note:""}</span><b>+${yuan(l.amount)}</b></div>`).join("") : '<div class="empty">还没有存款记录</div>'}
+    </div>`;
+  document.getElementById("saveCfg").onclick=()=>{
+    const inc=+document.getElementById("s_income").value, sg=+document.getElementById("s_save").value, tg=+document.getElementById("s_target").value;
+    if(!(inc>0)||!(sg>=0)||!(tg>0)){alert("请填大于 0 的数字（每月想存可填 0）");return}
+    if(sg>inc){alert("每月想存不能大于收入");return}
+    save(CK,{income:inc,saveGoal:sg,saveTarget:tg});
+    refreshHead(); viewPlan();
+  };
+  document.getElementById("doSave").onclick=()=>{
+    const v=+document.getElementById("s_put").value;
+    if(!(v>0)){alert("存入金额要大于 0");return}
+    const sv2=saves(); sv2.total+=v; sv2.log=sv2.log||[]; sv2.log.push({date:today(),amount:v,note:"存入"});
+    save(SK,sv2); refreshHead(); viewPlan();
+  };
+}
+
+/* ---------- 弹层：记一笔 ---------- */
+const mask=document.getElementById("mask"), sheet=document.getElementById("sheet");
+function openSheet(){
+  document.getElementById("cats").innerHTML=CATS.map(c=>`<button data-c="${c}" class="${state.cat===c?"on":""}">${c}</button>`).join("");
+  document.getElementById("cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    state.cat=b.dataset.c;
+    document.querySelectorAll("#cats button").forEach(x=>x.classList.toggle("on",x===b));
+  });
+  document.getElementById("amt").value="";
+  document.getElementById("place").value="";
+  document.getElementById("note").value="";
+  document.getElementById("date").value=today();
+  document.getElementById("tip").textContent="";
+  mask.classList.add("on"); sheet.classList.add("on");
+  document.getElementById("amt").focus();
+}
+function closeSheet(){mask.classList.remove("on");sheet.classList.remove("on")}
+mask.onclick=closeSheet;
+document.getElementById("cancelRec").onclick=closeSheet;
+document.getElementById("fab").onclick=openSheet;
+document.getElementById("saveRec").onclick=()=>{
+  const amt=+document.getElementById("amt").value;
+  const date=document.getElementById("date").value||today();
+  const place=document.getElementById("place").value.trim();
+  const note=document.getElementById("note").value.trim();
+  if(!(amt>0)){document.getElementById("tip").textContent="金额要填大于 0 的数字";return}
+  const list=recs(); list.push({id:Date.now(),date,amount:amt,cat:state.cat,place,note}); save(RK,list);
+  state.ym=date.slice(0,7);
+  refreshHead(); closeSheet(); render();
+  setTimeout(()=>alert(`已记：${date} ${state.cat}${place?" · "+place:""} ${yuan(amt)}\n今天已花 ${yuan(spentDay(today()))}`),80);
+};
+
+/* ---------- 路由 ---------- */
+const VIEWS={home:viewHome,list:viewList,stat:viewStat,plan:viewPlan};
+function render(){refreshHead();VIEWS[state.view]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===state.view))}
+function go(v){state.view=v;render()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+render();
+</script>
+</body>
+</html>
