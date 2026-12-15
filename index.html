@@ -93,7 +93,7 @@ header{position:relative}
 <body>
 <header>
   <h1>鱼来</h1>
-  <div class="sub">滴水湖 · 上海海洋大学</div>
+  <div class="sub" id="locName">滴水湖 · 上海海洋大学</div>
   <button id="bell" title="出钓通知">🔔</button>
 </header>
 
@@ -101,7 +101,7 @@ header{position:relative}
   <button data-tech="台钓" class="on">台钓</button>
   <button data-tech="路亚">路亚</button>
   <button data-tech="海钓">海钓</button>
-  <button class="refresh" id="refresh">刷新</button>
+  <button id="locBtn" title="用我的位置">📍定位</button><button class="refresh" id="refresh">刷新</button>
 </div>
 
 <main id="app"><div class="loading">正在获取天气…</div></main>
@@ -145,7 +145,7 @@ header{position:relative}
 </div>
 <script>
 const VERSION="v4.1";
-const LAT=30.9006, LON=121.9414;
+let LAT=30.9006, LON=121.9414; let LOCNAME="滴水湖 · 上海海洋大学"; let LOCSET=false;
 const SPOTS=[
  {n:"春涟河",lat:30.9060,lon:121.9180,k:"河",tech:["台钓","路亚"],
   fish:["鲫鱼","鲤鱼","白条"],lfish:["翘嘴","白条","小鲈"],
@@ -369,8 +369,19 @@ function bestWindows(sc){
 }
 function spotRank(){
   const c=state.cond,season=seasonOf(state.now.getMonth()+1);
+  // 用户定位离所有内置钓点都很远时，补一个“当前位置附近”候选
+  let extra=[];
+  if(LOCSET){
+    const near=SPOTS.reduce((m,s)=>Math.min(m, distKm(LAT,LON,s.lat,s.lon)), 1e9);
+    if(near>15){
+      extra=[{n:"当前位置附近",lat:LAT,lon:LON,k:"河",tech:["台钓","路亚","海钓"],
+        fish:["鲫鱼","鲤鱼"],lfish:["翘嘴"],lure:"亮片/软虫 按现场选",
+        st:"定位点附近水域（需现场确认）",note:"自动生成：未核实水情，仅供参考"}];
+    }
+  }
   const {bias}=calibration(); const ws=waterState(state.rain||{total:0,rainy:0,hours:null}).delta;
-  return SPOTS.filter(s=>s.tech.includes(state.tech)).map(s=>{
+  const src = extra.length ? extra : SPOTS;
+  return src.filter(s=>s.tech.includes(state.tech)).map(s=>{
     let b=58; b+=(c.wind>=0&&c.wind<=30)?8:-12;
     if(s.k==="海"){if(state.tide==null)b-=6;else b+=state.tide>0.02?12:(state.tide<-0.02?-6:0);}
     if(season==="spring"||season==="autumn")b+=3;
@@ -523,7 +534,8 @@ function render(){
   html+=`<div class="card"><h2>推荐钓点</h2>`;
   ranked.slice(0,4).forEach((s,i)=>{
     const fish=state.tech==="路亚"?(s.lfish.length?s.lfish.join("、"):"不适合路亚"):s.fish.join("、");
-    html+=`<div class="spot"><div class="t"><span>${i+1}. ${s.n}</span><span class="sc">${Math.round(s.score)} 分${
+    const dk = LOCSET ? (distKm(LAT,LON,s.lat,s.lon) < 1000 ? (distKm(LAT,LON,s.lat,s.lon).toFixed(1)+" km") : (Math.round(distKm(LAT,LON,s.lat,s.lon))+" km")) : "";
+    html+=`<div class="spot"><div class="t"><span>${i+1}. ${s.n}${dk?" · 距你 "+dk:""}</span><span class="sc">${Math.round(s.score)} 分${
       s.bias?"（记录"+ (s.bias>0?"+":"") + Math.round(s.bias) +"）":""}</span></div>
       <div class="l">鱼种：${fish}</div>${state.tech==="路亚"?`<div class="l">拟饵：${s.lure}</div>`:""}
       <div class="l">标点：${s.st}</div><div class="l">钓法：${methodFor(s.k, state.tech)}</div>
@@ -537,11 +549,6 @@ function render(){
     <div class="row"><span class="n">线</span><span style="font-size:12px">${g.line}</span></div>
     ${g.hook!=="—"?`<div class="row"><span class="n">钩</span><span style="font-size:12px">${g.hook}</span></div>`:""}
     <div class="row"><span class="n">其他</span><span style="font-size:12px">${g.extra}</span></div></div>`;
-
-  html+=`<div class="card"><h2>三天趋势</h2>`+trend.map(([k,v])=>{
-    const d=new Date(k),mx=Math.max(...v),av=v.reduce((a,b)=>a+b,0)/v.length;
-    return `<div class="row"><span class="n">${d.getMonth()+1}-${d.getDate()}</span><span class="s">峰值 ${Math.round(mx)} / 平均 ${Math.round(av)}</span></div>`;
-  }).join("")+`</div>`;
 
   // 记录卡片
   const recs=loadRecs(),cal=calibration();
@@ -571,10 +578,62 @@ window.delRec=function(i){
   const r=loadRecs(); r.splice(i,1); saveRecs(r); render();
 };
 
+
+const LK="fish_loc_v1";
+function saveLoc(lat,lon,name){ try{ localStorage.setItem(LK, JSON.stringify({lat,lon,name,ts:Date.now()})); }catch(e){} }
+function loadLoc(){ try{ return JSON.parse(localStorage.getItem(LK)); }catch(e){ return null; } }
+
+function distKm(a,b,c,d){ // 两点经纬度距离（km）
+  const R=6371, p1=a*Math.PI/180, p2=c*Math.PI/180;
+  const dp=(c-a)*Math.PI/180, dl=(d-b)*Math.PI/180;
+  const x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+async function reverseName(lat,lon){
+  try{
+    const j=await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=zh`);
+    const trMap={"東":"东","區":"区","縣":"县","鎮":"镇","廣":"广","寧":"宁","遼":"辽","陝":"陕","貴":"贵","雲":"云","龍":"龙","長":"长","島":"岛","灣":"湾","陽":"阳","錫":"锡","無":"无","橋":"桥","園":"园","場":"场","莊":"庄","營":"营","臺":"台","濱":"滨","滬":"沪"};
+    const simp=t=>String(t||"").replace(/[東區縣鎮廣寧遼陝貴雲龍長島灣陽錫無橋園場莊營臺濱滬]/g,c=>trMap[c]||c);
+    const sub=simp(j.principalSubdivision||""), loc=simp(j.locality||j.city||"");
+    const parts=[sub, loc && loc!==sub ? loc : ""].filter(Boolean);
+    return parts.length?parts.join(" · "):`当前位置 ${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  }catch(e){
+    return `当前位置 ${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  }
+}
+
+function applyLoc(lat,lon,name){
+  LAT=lat; LON=lon; LOCSET=true;
+  LOCNAME=name || `当前位置 ${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  const el=document.getElementById("locName"); if(el) el.textContent=LOCNAME;
+}
+
+async function locate(){
+  if(!navigator.geolocation){ alert("这个浏览器不支持定位"); return; }
+  const btn=document.getElementById("locBtn"); if(btn) btn.textContent="定位中…";
+  await new Promise(res=>{
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      const la=pos.coords.latitude, lo=pos.coords.longitude;
+      const name=await reverseName(la,lo);
+      applyLoc(la,lo,name); saveLoc(la,lo,name);
+      try{ await load(); render(); }catch(e){ alert("定位到了，但取天气失败："+e.message); }
+      if(btn) btn.textContent="📍定位";
+      res();
+    }, err=>{
+      alert("定位失败："+(err.message||"")+"\n需要允许定位权限（网页要用 HTTPS）");
+      if(btn) btn.textContent="📍定位";
+      res();
+    }, {enableHighAccuracy:true, timeout:15000, maximumAge:300000});
+  });
+}
+
 async function boot(){
+  const sv=loadLoc(); if(sv && !LOCSET){ applyLoc(sv.lat, sv.lon, sv.name); }
   document.getElementById("app").innerHTML='<div class="loading">正在获取天气…</div>';
   try{await load();render();}
   catch(e){document.getElementById("app").innerHTML=`<div class="loading">获取失败：${e.message}<br><br>检查网络后点「刷新」</div>`;}
+  if(!LOCSET && !window.__locAsked){ window.__locAsked=true; setTimeout(()=>locate(), 300); }
 }
 
 document.querySelectorAll("#techbar button[data-tech]").forEach(b=>{
@@ -585,6 +644,7 @@ document.querySelectorAll("#techbar button[data-tech]").forEach(b=>{
   });
 });
 document.getElementById("refresh").addEventListener("click",boot);
+document.getElementById("locBtn").addEventListener("click",locate);
 
 // 记录弹层
 const sheet=document.getElementById("sheet"),mask=document.getElementById("mask");
